@@ -63,6 +63,7 @@ type Quote struct {
 	Price     float64 `json:"price"`     // Regular market price
 	Currency  string  `json:"currency"`  // ISO 4217 currency code (e.g. "USD", "EUR")
 	QuoteType string  `json:"quoteType"` // Yahoo instrument type (e.g. "EQUITY", "ETF")
+	Name      string  `json:"name"`      // Instrument name (Yahoo longName, falling back to shortName); empty when Yahoo has neither
 
 	// Bid/ask snapshot. Outside trading hours these are the last quotes before close
 	// (see MarketState). Spread and SpreadPct are 0 when either side is missing or crossed.
@@ -305,6 +306,8 @@ type v7QuoteResult struct {
 	RegularMarketPrice   float64 `json:"regularMarketPrice"`
 	Currency             string  `json:"currency"`
 	QuoteType            string  `json:"quoteType"`
+	LongName             string  `json:"longName"`
+	ShortName            string  `json:"shortName"`
 	Bid                  float64 `json:"bid"`
 	Ask                  float64 `json:"ask"`
 	MarketState          string  `json:"marketState"`
@@ -372,11 +375,16 @@ func (c *Client) doGetQuote(ctx context.Context, symbol string) (*Quote, error) 
 		return nil, nil
 	}
 	spread, pct := newQuoteSpread(r.Bid, r.Ask)
+	name := r.LongName
+	if name == "" {
+		name = r.ShortName
+	}
 	return &Quote{
 		Symbol:      r.Symbol,
 		Price:       r.RegularMarketPrice,
 		Currency:    r.Currency,
 		QuoteType:   r.QuoteType,
+		Name:        name,
 		Bid:         r.Bid,
 		Ask:         r.Ask,
 		Spread:      spread,
